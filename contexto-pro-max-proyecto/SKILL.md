@@ -40,7 +40,7 @@ por completo; por defecto `ST`), `github` (opcional) y `memoria_automatica` (opc
 
 ## Paso 3 — Arranque
 
-En este orden: `prompt-six-sigma` → `plan-first` (en una actualización de rutina basta confirmar el alcance en una línea) → `humanizer` al redactar. Los archivos de memoria y MAPA son internos, en Markdown plano.
+En este orden: `plan-first` (en una actualización de rutina basta confirmar el alcance en una línea) → `humanizer` al redactar. Los archivos de memoria y MAPA son internos, en Markdown plano.
 
 ## Paso 4 — Fuentes y extracción
 
