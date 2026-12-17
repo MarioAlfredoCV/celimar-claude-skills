@@ -2,18 +2,22 @@
 name: pptx-pro-max
 description: >-
   Sistema de políticas y buenas prácticas internacionales para diseñar presentaciones PPTX
-  de alto impacto profesional — siempre editables. Actívala cuando el usuario pida crear, armar,
+  de alto impacto profesional, siempre editables. Actívala cuando el usuario pida crear, armar,
   mejorar, rediseñar o revisar una presentación, deck, diapositivas, slides, "PowerPoint" o .pptx,
-  en cualquier contexto (consultoría, pitch, junta directiva, licitación/banco multilateral, comité
-  técnico, docencia, ventas, informe ejecutivo). No es una plantilla ni un motor nuevo: es la capa de
-  DECISIÓN que gobierna narrativa, contenido, sistema visual, elección de gráfico y elección de
-  plantilla, con su propio motor (pptxgenjs) y su propio validador reforzado para producir y verificar el
-  archivo editable, sin depender de otras skills. Triggers: "hazme una presentación", "arma un deck", "mejora estas diapositivas",
-  "pptx", "slides", "presentación ejecutiva", "pitch". Es agnóstica de marca; para aplicar identidad de
-  una empresa, combínala manualmente con la skill de marca correspondiente.
+  en cualquier contexto (consultoría, pitch, junta directiva, licitación, comité técnico, docencia,
+  ventas, informe ejecutivo). Es la capa de DECISIÓN que gobierna narrativa, contenido, sistema
+  visual, elección de gráfico y de plantilla, con motor (pptxgenjs) y validador propios, sin depender
+  de otras skills. Dentro de Claude para PowerPoint (add-in) usa su modo add-in: las mismas reglas
+  sobre la presentación abierta, sin motor ni render. Triggers: "hazme una presentación", "arma un
+  deck", "mejora estas diapositivas", "pptx", "slides", "pitch". Es agnóstica de marca.
 ---
 
 # PPTX Pro Max — Sistema de decisión para presentaciones de alto impacto
+
+## Primero: ¿en qué entorno estás?
+
+- **Claude para PowerPoint (add-in):** trabajas sobre la presentación abierta y no puedes crear ni abrir archivos. Usa el **modo add-in** (`references/08-modo-add-in.md`): las reglas de esta skill se aplican igual, **sin** motor, `ensure_engine.mjs` ni render.
+- **Claude Code, Cowork o Chat:** modo completo, tal como sigue.
 
 ## Qué es y qué no es
 
@@ -49,6 +53,8 @@ Sigue este orden en toda presentación no trivial. Cada paso remite a un archivo
 detalle y las reglas numéricas. **No saltes al diseño visual antes de haber fijado narrativa y contenido.**
 
 ### Paso 0 — Activación y motor
+*(Solo modo completo; en el add-in, salta al Paso 1.)*
+
 Confirma que produces un `.pptx` editable. El motor es `pptxgenjs` y el control de calidad es el validador
 propio `scripts/validate_deck.py` (+ render con LibreOffice/poppler). Ten a mano `references/07-motor-y-render.md`.
 
@@ -108,6 +114,8 @@ la cláusula "no usar cuando", y elige la superviviente por número de ítems, t
 da el layout y el patrón `pptxgenjs` editable de cada una.
 
 ### Paso 7 — Construcción y QA triple  → `references/06-proceso-qa.md`
+*(En el add-in, construcción y QA son los de `references/08-modo-add-in.md`.)*
+
 Construye con `pptxgenjs` (gotchas en `references/07`). Luego corre **tres controles**:
 - **QA de comunicación**: test del deck fantasma, "so what" por lámina, disciplina de exhibit, límites de texto, una idea por lámina.
 - **QA técnico**: `python3 scripts/validate_deck.py salida.pptx` — errores que rompen PowerPoint (charts, XML, rels, colores) **más** contraste WCAG, placeholders, fuentes y antipatrones.
@@ -150,3 +158,4 @@ Léelos bajo demanda según el paso en que estés:
 - `references/05-catalogo-plantillas.md` — catálogo de plantillas editables de negocio con "usar/no usar cuando" y patrón `pptxgenjs`.
 - `references/06-proceso-qa.md` — proceso de construcción y el triple QA (comunicación + técnico con el validador propio + visual), con checklist.
 - `references/07-motor-y-render.md` — motor `pptxgenjs` (dependencias y gotchas) y render a imágenes; todo autónomo.
+- `references/08-modo-add-in.md` — Claude para PowerPoint: qué se mantiene y qué cambia cuando no hay motor.

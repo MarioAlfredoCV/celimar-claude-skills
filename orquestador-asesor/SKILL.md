@@ -25,8 +25,8 @@ Anthropic documenta dos patrones multiagente para su plataforma:
 
 Ambos son features de la **plataforma** (API / Managed Agents), no del runtime de Cowork/Code. Esta skill los **emula** con la herramienta de subagentes (Agent/Task) que sí existe aquí. Qué se traslada y qué no, con honestidad:
 
-- **Sí se traslada:** el aislamiento de contexto (la lectura pesada de los workers no contamina el contexto del líder), el paralelismo y una capa de QA con un modelo más fuerte. Esto es lo que produce el salto de calidad y velocidad.
-- **No se traslada igual:** el ahorro en dólares del cookbook proviene de la facturación *por thread* de la API. En una sesión con suscripción el costo se contabiliza distinto; no prometas "2.5× más barato" como si fuera dinero.
+- **Sí se traslada:** el aislamiento de contexto (la lectura pesada de los workers no contamina el contexto del líder), el paralelismo y una capa de QA con un modelo más fuerte.
+- **No se traslada igual:** el ahorro en dólares del cookbook proviene de la facturación *por thread* de la API. En una sesión con suscripción el costo se contabiliza distinto; no prometas "2.5× más barato" como si fuera dinero. Para cifras propias, mira "Evidencia propia" al final (precio de lista de la API usado como medida de consumo, no como factura).
 
 ## Requisito de entorno (verifícalo primero)
 
@@ -34,23 +34,23 @@ Esta skill necesita poder lanzar subagentes. **Antes de proponer cualquier estra
 
 - Si **no** lo está (caso típico: Chat), detente y avísale al usuario en una línea: *"Esta estrategia usa subagentes, que solo están disponibles en Cowork y en Claude Code. Aquí en Chat no puedo ejecutarla."* No intentes emularla en serie tú solo: perderías el aislamiento de contexto, que es el punto.
 
-## Composición con plan-first y prompt-six-sigma (no dupliques)
-
-Estas dos skills ya se aplican a toda solicitud. Esta skill **se acopla** a ellas, no las repite:
+## Composición con plan-first (no dupliques)
 
 - **plan-first** es dueño del *gate*: diseñar el plan, preguntar lo que falte y esperar la aprobación explícita del usuario. Tú **no** vuelves a implementar el "espera aprobación"; lo que aportas es una **sección de Organización** dentro de ese mismo plan (ver Paso 2).
-- **prompt-six-sigma** cubre el control de calidad genérico del prompt (Fase 1) y la autorrevisión silenciosa de la respuesta (Fase 2). El **pase de asesor** de esta skill es distinto: es un QA *de dominio* sobre el trabajo de los subagentes, no la autorrevisión del líder. Son complementarios.
+- **Cierre de estilo.** Antes de entregar al usuario un documento o texto redactado a partir de lo que devolvieron los subagentes, pásalo por **humanizer** (contextualizado), con el máximo énfasis si es para terceros (posts, WhatsApp, correos, informes que se comparten). Si la skill no está instalada, omite el paso y dilo en una línea. El QA de esta skill es QA *de dominio* sobre el trabajo de los subagentes; no sustituye esa pasada de estilo.
 
-En una línea: plan-first pone el gate, six-sigma pone el QA genérico, y esta skill pone la **estrategia multiagente + la organización dentro del plan + la mecánica de ejecución + el esquema de revisiones**.
+En una línea: plan-first pone el gate, esta skill pone la **estrategia multiagente + la organización dentro del plan + la mecánica de ejecución + el esquema de revisiones**, y humanizer cierra el texto.
 
 ## Paso 1 — Clasificar la tarea y elegir estrategia
 
 Decide entre cuatro salidas: **ninguna**, **solo-asesor**, **solo-orquestador** o **combinada**. Señales rápidas (el detalle y los ejemplos están en `references/matriz-decision.md`, léelo si la tarea no calza de inmediato):
 
-- **Ninguna** — la tarea es corta o de una sola pieza, o exige juicio de modelo frontera sobre el material crudo (donde un worker barato "resumiría de más" lo importante). Aquí delegar cuesta más de lo que aporta: resuélvela directo. *No fuerces la skill.*
-- **Solo-asesor** — trabajo esencialmente de una pieza (un documento, un análisis, una decisión de arquitectura), largo o de alto riesgo, donde un buen plan inicial o una revisión fuerte al final es lo que mueve la aguja. No hay volumen paralelizable que justifique varios workers.
-- **Solo-orquestador** — hay **volumen paralelizable**: N piezas similares e independientes (varias transcripciones, archivos, fuentes, módulos) o lectura/procesamiento pesado. El valor está en repartir y aislar contexto.
-- **Combinada** — volumen paralelizable **y** cada pieza se beneficia de un QA fuerte antes de consolidarse. Es el caso del ejemplo de referencia (8 transcripciones → un documento y una presentación por cada una, con QA por pieza).
+- **Ninguna**: la tarea es corta o de una sola pieza, o exige juicio de modelo frontera sobre el material crudo (donde un worker barato "resumiría de más" lo importante). Aquí delegar cuesta más de lo que aporta: resuélvela directo. *No fuerces la skill.*
+- **Solo-asesor**: trabajo esencialmente de una pieza (un documento, un análisis, una decisión de arquitectura), largo o de alto riesgo, donde un buen plan inicial o una revisión fuerte al final es lo que mueve la aguja. No hay volumen paralelizable que justifique varios workers.
+- **Solo-orquestador**: hay **volumen paralelizable** (varias transcripciones, archivos, fuentes, módulos, o lectura pesada). El valor está en repartir y aislar contexto.
+- **Combinada**: volumen paralelizable **y** lo producido necesita un QA fuerte antes de entregarse.
+
+**Solicitud mixta** (una síntesis de muchas fuentes y, además, piezas independientes, con o sin algo para terceros; por ejemplo, 8 reuniones → 8 fichas y un informe consolidado): es **combinada** y sigue el orden del Paso 3.
 
 Si tras leer la matriz sigues sin poder elegir con confianza, **pregunta al usuario** lo mínimo que te falte (volumen, si las piezas son independientes, nivel de rigor esperado) antes de proponer el plan.
 
@@ -58,88 +58,203 @@ Si tras leer la matriz sigues sin poder elegir con confianza, **pregunta al usua
 
 Cuando la estrategia sea distinta de "ninguna", el plan que plan-first presenta **debe** incluir una sección de **Organización** con estos elementos. Usa `references/plantilla-plan.md` como molde:
 
-1. **Estrategia elegida y por qué** — una o dos frases ancladas a las señales del Paso 1.
-2. **Agente líder** — normalmente tú (el hilo principal). Qué hará: planificar, redactar los briefs, delegar, sintetizar. En orquestación pura y combinada, el líder **no** procesa el material crudo.
-3. **Roster de modelos y esfuerzos** — qué modelo y qué nivel de esfuerzo cumple cada rol, según los defaults de más abajo (ajústalos si la tarea lo pide y dilo). Distingue el **hilo principal** (corre al modelo y esfuerzo de la sesión; la skill no los cambia) de los **subagentes** (esos sí los fijas tú). El roster es fijo por estrategia: no clasifiques a los workers por nivel de criterio. Incluye aquí el **recordatorio del hilo principal** descrito en "Defaults de modelos" y, en la combinada, la **regla de emergencia** (Opus · `high` si se agota la cuota de Fable).
-4. **Número de subagentes y descomposición** — cuántos workers, y qué pieza/sub-tarea toma cada uno. Si hay clasificación o extracción de datos, sepárala en workers **extractores** (rol fijo) y di a qué worker consumidor entrega cada uno. Recuerda que dividir de más tiene un costo fijo por subagente; busca el punto donde cada brief es sustancial, no atómico.
-5. **Brief destilado por worker** — en una línea cada uno: qué recibe, qué entrega y bajo qué estándar. Los workers devuelven solo su resultado destilado, no todo su historial.
-6. **Esquema de QA / asesor** — quién revisa a quién, con qué modelo, con qué esfuerzo y en qué momento (por pieza antes de entregar, o al final). En la combinada, los extractores tienen su propio revisor Sonnet y el asesor Fable revisa a los workers que producen piezas. En solo-orquestador no hay revisor ni asesor: el líder coordina a ejecutores y extractores según su rol.
-7. **Esquema de la ronda de revisiones** *(obligatorio, va por adelantado)* — explica **desde ya** cómo abordarás los cambios cuando el usuario, tras ver la v1, pida ajustes: que re-delegarás con la misma organización, que tú como líder decides si esas correcciones ameritan reactivar a los asesores o basta con los workers, y que si un asesor falla, el worker te entrega igual su parte destilada y te avisa para que hagas una revisión crítica mayor.
+1. **Estrategia elegida y por qué**: una o dos frases ancladas a las señales del Paso 1.
+2. **Agente líder**: normalmente tú (el hilo principal). Qué hará: planificar, redactar los briefs, delegar, correr los scripts, redactar la síntesis y repartir correcciones. No procesa el material crudo.
+3. **Roster de modelos y esfuerzos**: modelo y esfuerzo de cada rol, según "Modelos y esfuerzos". Lo que sigue el valor por defecto se declara sin más; cada desviación lleva su razón en una línea. Distingue el **hilo principal** (corre al modelo y esfuerzo de la sesión; tú propones el cambio y el usuario lo aprueba) de los **subagentes** (esos los fijas tú). Incluye el **recordatorio del hilo principal** y, si hay revisor Fable, la **regla de emergencia**.
+4. **Subagentes y descomposición**: cuántos extractores y qué fuentes lee cada uno; qué piezas toma cada worker y cuáles 2 son el piloto.
+5. **Brief destilado por subagente**: en una línea cada uno: qué recibe, qué entrega y bajo qué estándar.
+6. **Esquema de QA**: qué comprueban los scripts, qué entra en la muestra, qué revisa el revisor interno y qué el externo. En solo-orquestador no hay revisor con modelo. Una ronda de corrección por etapa.
+7. **Ronda de revisiones** *(obligatorio, va por adelantado)*: cómo abordarás los cambios que el usuario pida tras ver la v1 (mismo equipo, corrección según la causa, y cuándo reactivas a un revisor).
 
 Luego, plan-first hace lo suyo: espera la aprobación del usuario. No ejecutes antes.
 
-## Paso 3 — Ejecutar (mecánica con subagentes)
+## Paso 3 — Ejecutar
 
-Las plantillas de instrucciones para cada rol están en `references/prompts-roles.md`. Principios:
+Las plantillas de cada rol están en `references/prompts-roles.md`; los scripts, en `scripts/` de esta skill (solo biblioteca estándar; córrelos con `python -X utf8`).
 
-- **Delega en paralelo.** Lanza los workers independientes en el mismo turno (varias llamadas al Agent tool a la vez) para aprovechar el paralelismo. Asigna a cada subagente su `model` **y su `effort`** según el roster; esta skill pide esos niveles de forma explícita, así que pásalos siempre. No uses el tipo `fork` para estos roles: un fork hereda el modelo y el esfuerzo del hilo principal e ignora los que le pases.
-- **Extracción y clasificación: del extractor al consumidor, sin pasar por el líder.** El worker extractor guarda su resultado en un archivo y al líder solo le devuelve la **ruta del archivo y un conteo** (filas, categorías, casos sin clasificar). En la **combinada**, antes de entregar, su revisor Sonnet revisa el archivo y el extractor corrige. En **solo-orquestador** no hay revisor: el extractor (Haiku · máximo) se autoverifica contra las reglas del brief antes de entregar. En ambos casos el líder pasa esa ruta en el brief del worker consumidor **sin abrir el archivo ni revisar su contenido**: el consumidor es quien usa los datos y quien anota como duda lo que no cuadre. Así el contexto del líder queda libre del volumen masivo.
-- **Briefs autocontenidos.** El líder no puede ver el prompt interno de un subagente; todo lo que el worker sabe viene del brief. Descríbele la tarea, el estándar de calidad y el formato de entrega completos.
-- **Entrega destilada.** Instruye a cada worker a devolver **solo** el resultado y la evidencia mínima (rutas de archivo, cifras, decisiones), no su historial de razonamiento ni el material crudo que leyó. Ese corte es lo que mantiene limpio el contexto del líder.
-- **Pase de asesor.** Antes de que un worker entregue, comisiona la revisión del asesor (modelo más fuerte; `fable` · `medium`, o `opus` · `high` en emergencia, ver "Emergencia") sobre su borrador; el worker incorpora y luego entrega destilado al líder. Ver `references/prompts-roles.md` para cómo debe tratar el consejo (darle peso, pero si la evidencia empírica lo contradice, reconciliar, no cambiar en silencio).
-- **Antes del QA, haz durable el entregable.** El worker escribe/guarda su archivo antes de pedir la revisión: si algo se corta, persiste el trabajo.
-- **Errores de infraestructura.** Si un worker devuelve un error (timeout, límite de tasa) en vez de resultado, re-asigna esa sub-tarea a un worker nuevo; no lo trates como hallazgo.
-- **Espera y sintetiza.** Reúne todas las entregas destiladas antes de consolidar. La síntesis final la hace el líder.
+### Principios
 
-Sobre el **anidamiento** (worker que lanza su propio asesor, o extractor de la combinada que lanza su propio revisor): puede o no estar habilitado según el entorno. Al inicio de la ejecución, **verifícalo con una prueba mínima**. Si el anidamiento funciona, sigue el diseño worker→asesor y extractor→revisor (el QA queda invisible para el líder, como en el ejemplo de referencia). Si **no** funciona, degrada con elegancia: el **líder comisiona** el pase de revisión como subagente hermano que revisa la salida del worker antes de aceptarla. En el caso del extractor, el líder solo le pasa la ruta al revisor y recibe su veredicto (aprobado o qué se corrigió); tampoco abre los datos. La función de QA se conserva; solo cambia quién la dispara.
+- **Delega en paralelo** lo que no depende entre sí. Pasa siempre `model` y `effort`. No uses `fork`: hereda el modelo del hilo principal. Encabeza cada encargo con una etiqueta (`[TAREA | ROL x | n]`).
+- **Briefs autocontenidos.** Todo lo que el subagente sabe viene del brief: tarea, estándar y formato de entrega. Si el entorno carga instrucciones de arranque en cada subagente (por ejemplo, un CLAUDE.md), di en el brief que el plan ya está aprobado y que las ignore.
+- **Entrega destilada.** Cada subagente guarda su resultado en un archivo y devuelve solo rutas, conteos y dudas; nada de razonamiento ni material crudo.
+- **Primero el script, luego el modelo.** Lo comprobable con código no se le paga a un revisor. Las anomalías *de la fuente* (fecha inexistente, suma que no cuadra) no se corrigen: se reportan en el entregable.
+- **Una ronda de corrección por etapa.** Si algo persiste, lo corriges tú y lo anotas; no entres en bucles.
+- **Errores de infraestructura** (timeout, límite de tasa): relanza la sub-tarea; no es un hallazgo.
+
+### Orden de una combinada
+
+1. **Extractores y piloto, en paralelo.** Los extractores leen las fuentes de la síntesis; el piloto son las 2 piezas más difíciles.
+2. **Revisión del piloto**, completo. Si un error nace del encargo, corrige el brief antes de lanzar el resto.
+3. **Resto de las piezas**, en paralelo: 2 o 3 piezas cortas por worker, cada una en su archivo.
+4. **Scripts al 100 %** sobre extracciones y piezas.
+5. **Revisión de piezas.** El revisor interno ve la muestra; el externo, completo y en una pasada, todo lo que sale a terceros.
+6. **Síntesis.** La redactas desde las extracciones y las piezas ya revisadas, no desde las fuentes. Antes de declarar algo «sin definir» o «sin responsable», cotéjalo con contratos, anexos y tablas. El documento que junta piezas se arma con `ensamblar.py`, sin reescribirlas. El revisor interno comprueba la síntesis y que no contradiga a las piezas.
+7. **Cierre.** Correcciones según la causa, bitácora, `humanizer` y entrega.
+
+Lo que alimenta otra cosa se revisa antes de usarse. Si no hay síntesis, se omite el paso 6; si no hay piezas, se omiten el piloto y la muestra.
+
+### Extractores: cuántos y qué lee cada uno
+
+- Tokens por fuente ≈ bytes / 3.6 (texto plano). Sonnet·medium lee ≈4 s por cada mil tokens (estimado de una medición).
+- Agrega un extractor solo si ahorra al menos 1 minuto. Las fuentes relacionadas (mismo hilo, serie o tema) van juntas; una fuente no se parte.
+- `repartir.py <fuentes...> [--grupos "a.txt,b.txt;c.txt,d.txt"]` arma los lotes.
+- Cada extractor anota, por dato o compromiso: quién, qué, fecha como se dijo y en AAAA-MM-DD, estado o evidencia y cita literal con línea; aparte, los defectos de la fuente.
+- Lees esos archivos solo para redactar la síntesis. Si son tablas voluminosas (cientos de registros), se agregan con un script o las consume un worker, sin pasar por ti.
+
+### Piezas: piloto y muestra
+
+- **Muestra:** el lote son las piezas internas sin el piloto. `muestreo.py <rutas...> --semilla <n>` fija el tamaño y sortea; anota semilla y sorteo. Ni tú ni el revisor eligen.
+- Las piezas para terceros no entran al sorteo: van completas al revisor externo.
+- El tamaño de muestra sale de una tabla equivalente a MIL-STD-105E / ANSI Z1.4, nivel general II (correspondiente a ISO 2859-1:1999 con enmienda 2011 según la fuente consultada; no se consultó el texto ISO). La ISO 2859-1 es para series de lotes, así que aquí la tabla solo orienta el tamaño; la regla de aceptación es propia.
+
+### Scripts
+
+| Script | Para qué |
+|---|---|
+| `repartir.py` | Arma los lotes de extracción. |
+| `validar.py` | Citas literales, cifras que existen en las fuentes, fechas válidas, esquema del CSV, límite de palabras y términos confidenciales. `validar.py --fuentes <carpeta> <archivos...> [--csv f.csv --columnas a,b --estados x,y] [--palabras archivo=max] [--confidenciales lista.txt archivo_externo...]` |
+| `muestreo.py` | Sorteo reproducible de la muestra. |
+| `hallazgos.py` | Cuenta los hallazgos confirmados y aplica la regla de escalamiento. |
+| `origen.py` | Propone la causa de cada hallazgo comparándolo con las extracciones. |
+| `ensamblar.py` | Une archivos sin reescribirlos. |
+
+Corrige lo que señalen antes de mandar nada a un revisor.
+
+### Gravedad y escalamiento
+
+| Nivel | Criterio |
+|---|---|
+| Grave | Cambia una decisión, obligación, monto o plazo; dato inventado; compromiso o condición omitidos; fuga de información interna; afirmación sin respaldo ante un tercero. |
+| Medio | Atribución, fecha o certeza erradas que no llegan a lo anterior. |
+| Leve | Redacción, tildes, formato. |
+
+- El revisor no edita: entrega `hallazgos_<pase>.json`, lista de `{"archivo","nivel","fuente","cita","dice","criterio","correccion"}`, donde `cita` es literal de la fuente.
+- Confirmas o reclasificas cada hallazgo con su razón (`nivel_propuesto`, `nivel`, `razon`); las rebajas quedan listadas para el usuario.
+- Según lo confirmado en la muestra (`hallazgos.py` lo cuenta): solo leves, se acepta y se corrigen; 1 medio, se acepta el lote y se corrige esa pieza; 1 grave o 2 medios, el **mismo** revisor, reanudado, revisa el resto del lote y después repartes todas las correcciones de una vez.
+- El revisor nunca habla con los workers.
+
+### Correcciones: según la causa
+
+Manda quién hizo la acción donde nació el problema, no la gravedad. `origen.py <hallazgos.json> <extracciones...>` propone la causa; tú decides.
+
+| Causa | Corrige |
+|---|---|
+| Extracción: el dato falta o está mal en el archivo del extractor | El mismo extractor, reanudado. |
+| Encargo: pediste mal | Corriges el brief y el agente rehace solo esa parte. |
+| Redacción o interpretación tuya, o una fuente que leíste tú | Tú. |
+| Pieza mal hecha | El mismo worker. Si el error se repite en piezas de varios workers, es el encargo. |
+| Defecto de la fuente | Nadie: se reporta en el entregable. |
+
+Para reanudar usa SendMessage; si el entorno no lo permite, lanza uno nuevo con la lista de errores.
+
+### Bitácora
+
+Guarda `bitacora.md` junto a los entregables: agentes (rol, modelo, esfuerzo, insumos), sorteo, hallazgos con nivel y decisión, y correcciones con su causa.
+
+Sobre el **anidamiento** (un worker que lanza a su propio revisor): el orden de arriba solo necesita un nivel. Si quieres usarlo, verifícalo antes con una prueba mínima (ver `references/prompts-roles.md`).
 
 ## Paso 4 — Ronda de revisiones
 
-Cuando el usuario, tras ver la v1, pida cambios o mejoras, trátalos con la **misma organización** que ya anunciaste en el plan:
+Cuando el usuario, tras ver la v1, pida cambios o mejoras, trátalos con la **misma organización** que anunciaste en el plan:
 
-- Re-delega los ajustes a los workers responsables de esas piezas (con su brief actualizado).
-- Usa tu **criterio de líder** para decidir si la corrección amerita reactivar a los asesores (cambios de fondo, decisiones no triviales) o si basta con el trabajo de los workers (ajustes menores). Dilo cuando lo decidas.
-- Si un asesor **falla** con un worker, el worker te entrega igual su parte destilada y te avisa; en esos casos haz **tú** un esfuerzo mayor de revisión crítica antes de consolidar.
-- Vuelve a entregar la versión destilada al usuario para su aprobación. Repite hasta el visto bueno.
+- Reparte cada ajuste según la causa (ver "Correcciones").
+- Usa tu **criterio de líder** para decidir si el cambio amerita reactivar a un revisor (cambios de fondo) o si bastan los workers y los scripts. Dilo cuando lo decidas.
+- Si un revisor **falla**, haz **tú** una revisión crítica mayor antes de consolidar.
+- Vuelve a entregar al usuario para su aprobación. Repite hasta el visto bueno.
 
-## Defaults de modelos y esfuerzos por estrategia
+## Modelos y esfuerzos: libertad con barandillas
 
-**Siempre la versión más reciente de cada familia.** El parámetro `model` del Agent tool acepta alias de familia (`fable`, `sonnet`, `haiku`, `opus`) y cada alias apunta a la versión más reciente disponible de esa familia. Por eso esta skill nombra familias, no números de versión: cuando salga una versión nueva, el roster la toma sin editar nada. Al presentar el plan puedes nombrar la versión vigente si la conoces (por ejemplo "Sonnet, hoy 5.5"), pero el alias que pasas es el de la familia.
+**Siempre la versión más reciente de cada familia.** El parámetro `model` del Agent tool acepta alias de familia (`fable`, `opus`, `sonnet`, `haiku`) y cada alias apunta a la versión más reciente disponible. Por eso esta skill nombra familias, no números de versión.
 
-**El esfuerzo se fija por subagente.** El Agent tool tiene un parámetro `effort` (`low`, `medium`, `high`, `xhigh`, `max`). Esta skill pide niveles concretos para cada rol, así que pásalos siempre. Si el entorno rechaza el `effort` para un modelo, lanza el subagente sin él y dilo en una línea.
+**El esfuerzo se fija por subagente** (parámetro `effort`). Si el entorno rechaza el `effort` para un modelo, lanza el subagente sin él y dilo en una línea.
 
-**Límite técnico:** la skill solo fija modelo y esfuerzo de los **subagentes** que lanza. **El hilo principal —el líder o ejecutor que eres tú— corre con el modelo y el esfuerzo que el usuario eligió para la sesión, y la skill no puede cambiarlos.** Si la sesión está en Haiku, el líder orquesta en Haiku.
+**Límite técnico:** la skill fija modelo y esfuerzo de los **subagentes**. El hilo principal (tú) corre con el modelo y el esfuerzo de la sesión; el cambio lo propones y lo aprueba el usuario.
 
-| Estrategia | Hilo principal (lo elige el usuario en la sesión) | Subagentes (`model` · `effort` que fija la skill) |
+### Roster por defecto
+
+| Rol | Por defecto | Cuándo desviarte (con razón de una línea) |
 |---|---|---|
-| **Combinada** | Líder — siempre **Fable**, esfuerzo medio. Emergencia (cuota de Fable agotada): **Opus** · high | Workers ejecutores (todos, sin clasificar por criterio): `haiku` · `max` · Extractores-clasificadores (rol fijo): `haiku` · `medium` · Revisor de extractores: `sonnet` · `max` · Asesor de piezas: `fable` · `medium`. Emergencia (cuota de Fable agotada): asesor `opus` · `high` |
-| **Solo asesor** | Diseñador/ejecutor — siempre **Sonnet**, esfuerzo máximo | Asesor: `fable` · `medium` |
-| **Solo orquestador** | Líder — siempre **Fable**, esfuerzo medio | Ejecutores: `sonnet` · `max` (×N). Si hay extracción masiva: extractores `haiku` · `max`, **sin revisor**. El líder coordina el trabajo entre ejecutores y extractores según su rol |
+| Líder (hilo principal) | **Opus · high** | Fable · medium solo por excepción aprobada (ver "El líder") |
+| Extractores (combinada) | **Sonnet · medium** | `high` en reintento o riesgo alto |
+| Workers de piezas (combinada) | **Sonnet · medium** | `high` en reintento o riesgo alto |
+| Workers y extractores (solo-orquestador) | **Haiku · max** | `high` si la pieza es estructurada, de poco riesgo y con pocas decisiones |
+| Revisor interno (uno) | **Opus · medium** | — |
+| Revisor externo (uno, solo si algo sale a terceros o es de alto riesgo) | **Fable · medium** | Sin cuota de Fable: Opus · high |
+| Revisión mecánica sin regla escribible en código | Sonnet · high | — |
+| Asesor del solo-asesor | Opus · medium o Fable · medium, por riesgo | — |
 
-El roster es fijo: no lo cambies por tu cuenta. Si crees que una tarea pide otro modelo o esfuerzo, propónlo en el plan como excepción y espera el visto bueno del usuario.
+**Un revisor por destino: nunca dos sobre el mismo entregable.**
+
+### El líder: Opus en alto por defecto; Fable solo por excepción
+
+El líder es **Opus · `high`**. **Fable · `medium`** como líder solo cuando lo difícil sea **el plan mismo**:
+
+- trabajo de **estrategia**, donde decidir qué hacer y cómo partirlo es el problema; o
+- algo **muy ambiguo y, a la vez, de alto riesgo**.
+
+La excepción se propone en el plan con su razón en una línea y **la aprueba el usuario**; sin esa aprobación, el líder es Opus. Que un entregable salga a terceros no basta para cambiar de líder: para eso está el revisor externo.
+
+### Barandillas
+
+1. **El revisor nunca es menos capaz que quien produjo.**
+2. **Nunca `xhigh` ni `max` en un revisor, y Opus nunca por encima de `high`.**
+3. **Piso `medium` para los workers** (en solo-orquestador, `high`). No uses `low`.
+4. **Primero el script, luego el modelo.**
+5. **Máximo dos revisores por entrega** (uno interno y uno externo). Fable, a lo sumo un pase y al final.
+6. **Una ronda de corrección por etapa.**
+7. **Toda desviación va declarada en el plan con su razón.** Si necesitas salirte de estas barandillas, propónlo como excepción y espera el visto bueno del usuario.
+8. **Un error de infraestructura no es un hallazgo ni cuenta como ronda de corrección.**
 
 ### Por qué estos niveles
 
-- **Fable (líder y asesor) en esfuerzo medio.** Fable ya es el modelo más capaz; su trabajo aquí es planificar, juzgar y revisar, y en esos papeles el esfuerzo máximo suma tiempo y costo sin cambiar mucho la calidad.
-- **Sonnet en esfuerzo máximo** como ejecutor del hilo principal (solo-asesor), ejecutor de solo-orquestador y revisor de extractores (combinada). El esfuerzo máximo le da el razonamiento extra que acerca su resultado al de un modelo mayor.
-- **Combinada: todos los workers en Haiku · máximo.** No se distingue entre criterio alto y bajo. La red de calidad es el asesor Fable, que revisa cada pieza antes de que llegue al líder; por eso el brief de cada worker debe ser más explícito (reglas, estándar, ejemplos) y el pase de asesor no se omite.
-- **Combinada: extractores en Haiku · medio con revisor Sonnet · máximo.** Son tareas masivas y repetitivas donde el volumen pesa más que el juicio; el revisor Sonnet atrapa los errores que se escapen. Revisar extracciones no necesita un modelo frontera.
-- **Solo-orquestador: ejecutores Sonnet · máximo y extractores Haiku · máximo sin revisor.** Sin capa de asesor ni de revisor, cada subagente debe ser sólido por sí mismo: el extractor sube a esfuerzo máximo y se autoverifica, y el ejecutor Sonnet que consume sus datos anota como duda lo que no cuadre.
-- **Opus solo en emergencia y nunca por encima de `high`.** Es el relevo de Fable cuando su cuota se agota, no una opción del roster normal.
+- **Opus · high en el líder.** Planifica, redacta la síntesis desde las extracciones y reparte correcciones sin leer el material crudo. Por token cuesta la mitad que Fable; en la prueba del 11-dic un líder Fable fue el 59 % del costo, sin mejor calidad.
+- **Sonnet · medium en la combinada.** Por token cuesta la mitad que Opus y no tiene el salto de precio de Haiku (5× sobre 100 mil tokens), así que el ahorro se puede prever. En la calibración, `medium` cubrió lo mismo que `high` en menos tiempo.
+- **Haiku en solo-orquestador.** Ahí no hay revisor que atrape los errores, por eso va en `max` por defecto. Haiku · max emite ≈6 veces más tokens que medium o high.
+- **Un revisor por destino.** Lo mecánico lo hace un script. Opus · medium rindió igual que Fable en la calibración de revisores, a la mitad del costo; Fable se reserva para lo que sale a terceros.
 
 ### Emergencia: cuota de Fable agotada (solo combinada)
 
-Si durante una combinada se alcanza el límite de uso de Fable, entra **Opus, versión más reciente (alias `opus`), con esfuerzo `high`** — nunca `xhigh` ni `max`:
+Si durante una combinada se alcanza el límite de uso de Fable, entra **Opus (alias `opus`), con esfuerzo `high`**, nunca `xhigh` ni `max`:
 
-- **Asesor (subagente, lo cambias tú).** Si al lanzar el asesor `fable` el entorno devuelve un error de límite de uso o de cuota, relanza ese mismo pase con `model: opus` · `effort: high` y avisa al usuario en una línea. Si el anidamiento está activo y es el worker quien lanza a su asesor, pon esta regla en el brief del worker. Un error transitorio (timeout, límite de tasa momentáneo) **no** es emergencia: reintenta con Fable.
-- **Líder (hilo principal, lo cambia el usuario).** La skill no puede cambiar el modelo de la sesión. Si la sesión deja de poder correr en Fable, pídele al usuario que la pase a **Opus · high** y continúa con la misma organización, sin rehacer el plan.
-- **Vuelta a la normalidad.** Cuando Fable vuelva a estar disponible, los pases de asesor siguientes regresan a `fable` · `medium`. No rehagas los pases que ya hizo Opus.
+- **Revisor Fable (subagente, lo cambias tú).** Si el entorno devuelve un error de límite de uso o de cuota, relanza ese pase con `model: opus` · `effort: high` y avisa al usuario en una línea. Un error transitorio (timeout, límite de tasa momentáneo) **no** es emergencia: reintenta con Fable.
+- **Líder.** Solo si corría en Fable por excepción: propón pasarlo a **Opus · high** y sigue con la misma organización.
+- **Vuelta a la normalidad.** Cuando Fable vuelva, los pases siguientes regresan a `fable` · `medium`. No rehagas los que ya hizo Opus.
 - **Dilo en la entrega.** Indica qué piezas revisó Opus en lugar de Fable.
 
-Esta regla aplica solo a la combinada. En solo-asesor y solo-orquestador, si Fable se agota, detente y consulta al usuario.
+En solo-asesor, si Fable se agota, detente y consulta al usuario.
 
 ### Recordatorio del hilo principal (obligatorio en el plan)
 
-Siempre que la estrategia recomiende un modelo para el hilo principal (combinada, solo-orquestador y solo-asesor), incluye en el plan una nota como esta, porque el cambio no está en tus manos:
+Siempre que la estrategia recomiende un modelo para el hilo principal (combinada, solo-orquestador y solo-asesor), incluye en el plan una nota como esta:
 
-> Nota de modelo: la estrategia sugiere que el hilo líder/ejecutor (yo) corra en **\<Fable / Sonnet\>, versión más reciente, con esfuerzo \<medio / máximo\>**. No puedo cambiar el modelo ni el esfuerzo de esta sesión por mí mismo; me ejecutaré con lo que tengas seleccionado ahora \<nómbralo si lo conoces\>. Si no coincide, te recomiendo cambiarlo tú —en esta sesión o abriendo otra— antes de aprobar. Los modelos y esfuerzos de los subagentes sí los fijo yo. \[Solo en la combinada\] Si se agota la cuota de Fable, el relevo es Opus con esfuerzo high: el del asesor lo hago yo; el de esta sesión tendrías que hacerlo tú.
+> Nota de modelo: la estrategia sugiere que el hilo líder/ejecutor (yo) corra en **\<Opus / Sonnet\>, versión más reciente, con esfuerzo \<alto / máximo\>** (Fable en medio solo por excepción, y digo cuál). Esta sesión corre ahora en \<modelo y esfuerzo, si lo conoces\>. Si no coincide, **te propongo el cambio y tú lo apruebas**: en la app de escritorio de Claude Code existen las herramientas `set_session_model` y `set_session_effort` (sesión «self») y la app te pide aprobación; en otros entornos (Cowork, CLI) te pido que lo cambies tú. Conviene hacerlo antes de arrancar: cambiar de modelo a mitad de una sesión larga pierde la caché del contexto. Los modelos y esfuerzos de los subagentes los fijo yo. \[Solo si hay revisor Fable\] Si se agota la cuota de Fable, ese revisor pasa a Opus en alto; el cambio lo hago yo.
 
-Si conoces el modelo de la sesión y ya coincide con el recomendado, dilo y ahórrate el aviso. En "ninguna" no aplica.
+En solo-asesor el ejecutor recomendado es **Sonnet · max**. Si la sesión ya coincide con lo recomendado, dilo y ahórrate el aviso. En "ninguna" no aplica. No cambies el modelo ni el esfuerzo de la sesión sin que el usuario lo apruebe.
 
-## Cuándo NO delegar (guardarraíles honestos del cookbook)
+## Cuándo NO delegar
 
-- **Preguntas estrechas:** si hay poca lectura/procesamiento que repartir, un solo agente es mejor; delegar solo suma el costo fijo de arrancar subagentes.
-- **Juicio frontera sobre el material crudo:** si la tarea exige análisis sutil del contenido mismo (no fact-finding ni transformación mecánica), un worker barato puede "resumir de más" justo lo que importaba.
-- **El estándar solo cubre lo que especificas:** los workers verifican/procesan según el brief; si un criterio no está en el brief, no ocurre. Sé explícito.
+- **Preguntas estrechas:** si hay poca lectura que repartir, un solo agente es mejor; delegar solo suma el costo fijo de arrancar subagentes (≈65 mil tokens de prefijo cada uno: ≈US$0.01 en Haiku, US$0.16 en Sonnet, US$0.33 en Opus y US$0.65 en Fable).
+- **Pocas piezas:** con una o dos piezas pequeñas, resuélvelo directo.
+- **Piezas pequeñas en un modelo caro:** repartir documentos de unos cientos de palabras entre subagentes Opus o Fable gasta casi todo en el prefijo fijo.
+- **Juicio frontera sobre el material crudo:** si la tarea exige análisis sutil del contenido mismo, un worker más barato puede "resumir de más" justo lo que importaba.
+- **El estándar solo cubre lo que especificas:** si un criterio no está en el brief, no ocurre.
 
-Si detectas cualquiera de estos casos, la salida correcta del Paso 1 es **ninguna**: resuélvelo directo y dilo, en vez de montar una orquesta que no aporta.
+Si detectas cualquiera de estos casos, la salida correcta del Paso 1 es **ninguna**: resuélvelo directo y dilo.
+
+## Evidencia propia
+
+Prueba del 16-dic-2026: una misma solicitud mixta corta (≈35 mil tokens: 8 reuniones, 8 hilos de correo, un contrato y una tabla) en cuatro organizaciones, todas con líder Opus · high. Precios de lista de la API como medida de consumo; una corrida por organización.
+
+| Organización | US$ | Minutos | Defectos según juez ciego (graves / medios / leves) |
+|---|---|---|---|
+| 1. Extractores Opus, piezas Sonnet | 10.52 | 17.0 | 0 / 0 / 0 |
+| **2. Extractores y piezas Sonnet (la de esta skill)** | **7.95** | **11.4** | 0 / 1 / 1 |
+| 3. Libre, todo Opus | 13.19 | 14.3 | 0 / 0 / 0 |
+| 4. Las reglas de la skill, todo Opus | 9.56 | 13.6 | 0 / 2 / 3 |
+
+- Las cuatro acertaron 26 de 26 compromisos, 19 de 19 datos de las fichas y 7 de 7 trampas, sin fugas de información interna.
+- En una copia con 10 errores sembrados, los dos revisores atraparon los 10.
+- Límites: una corrida por organización, caso corto y ficticio; con un criterio de gravedad más estricto habría ganado la organización 1; no hubo comparación con un solo Opus sin subagentes.
+- Diseño anterior (workers Haiku): 27 % más barato que todo Opus el 11-dic y 58 % más caro que un Opus con equipo ligero el 15-dic. Por eso se rediseñó.
+
+Detalle en `references/prueba-2026-12-16.md` y `references/prueba-2026-12-11.md`.

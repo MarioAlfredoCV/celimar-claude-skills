@@ -16,6 +16,11 @@ académico (títulos-afirmación, disciplina de exhibit) con investigación inte
 - **Agnóstica de marca**: sirve para cualquier presentación. Para vestirla con la identidad de una empresa,
   se invoca en paralelo la skill de marca correspondiente (no viene acoplada a ninguna).
 
+## Modo add-in (Claude para PowerPoint)
+Dentro del add-in no se pueden crear archivos, así que la skill aplica sus reglas directamente sobre la
+presentación abierta, sin motor ni render, y hace el control de calidad releyendo cada lámina
+(`references/08-modo-add-in.md`). En Claude Code, Cowork y Chat todo sigue igual.
+
 ## Validador propio (más exigente)
 `scripts/validate_deck.py` audita en dos niveles, sin depender de nadie:
 - **Errores que rompen PowerPoint**: `dLblPos=outEnd` en apiladas, gráficos sin ejes, XML mal formado,
@@ -33,7 +38,7 @@ python3 scripts/validate_deck.py salida.pptx --strict   # advertencias = errores
 - LibreOffice (`soffice`) y poppler (`pdftoppm`) para el QA visual
 
 ## Cómo instalarla
-En Claude (Cowork): Customize → Skills → subir el archivo `.skill`. (En Claude Code: carpeta de skills.)
+En claude.ai: Customize → Skills → subir el archivo `.skill`; queda disponible en Chat, Cowork y los add-ins de Microsoft 365 (en el add-in se invoca con `/`). En Claude Code: carpeta de skills.
 
 ## Cómo usarla
 Pídele a Claude una presentación en lenguaje normal ("hazme un deck ejecutivo sobre…", "arma un pitch de…",
@@ -53,7 +58,8 @@ pptx-pro-max/
     ├── 04-datos-graficos.md          # selección de gráfico, Cleveland-McGill, Knaflic, Tufte
     ├── 05-catalogo-plantillas.md     # catálogo editable de negocio con "usar/no usar cuando"
     ├── 06-proceso-qa.md              # construcción + QA triple (comunicación + validador + visual)
-    └── 07-motor-y-render.md          # motor pptxgenjs (dependencias, gotchas) y render — autónomo
+    ├── 07-motor-y-render.md          # motor pptxgenjs (dependencias, gotchas) y render — autónomo
+    └── 08-modo-add-in.md             # Claude para PowerPoint: reglas sin motor
 ```
 
 ## Autoría y licencia
