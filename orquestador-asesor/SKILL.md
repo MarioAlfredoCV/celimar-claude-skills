@@ -257,4 +257,6 @@ Prueba del 16-dic-2026: una misma solicitud mixta corta (≈35 mil tokens: 8 reu
 - Límites: una corrida por organización, caso corto y ficticio; con un criterio de gravedad más estricto habría ganado la organización 1; no hubo comparación con un solo Opus sin subagentes.
 - Diseño anterior (workers Haiku): 27 % más barato que todo Opus el 11-dic y 58 % más caro que un Opus con equipo ligero el 15-dic. Por eso se rediseñó.
 
+**Repetición del 23-dic-2026** (organizaciones 2 y 4, mismo pedido, ya con Opus 5.6 y Sonnet 5.6, una corrida): la 2 costó US$7.04 y tardó 10.5 min; la 4, US$9.30 y 15.7 min. Las dos pasaron toda la clave y un mismo juez ciego no les halló graves (medios / leves: 1 / 5 y 1 / 3). En la 2, los roles en Sonnet costaron 3 % más que el 16-dic.
+
 Detalle en `references/prueba-2026-12-16.md` y `references/prueba-2026-12-11.md`.

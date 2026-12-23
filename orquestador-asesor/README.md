@@ -32,6 +32,17 @@ La regla se fijó antes de correr: primero la calidad (ningún error grave en lo
 - **De dónde sale el ahorro:** de ordenar el trabajo con las reglas de la skill (equipo 4 contra 3: 28 % menos, ambos con Opus) y de usar Sonnet para leer y redactar (equipo 2 contra 4: 17 % menos encima). Son cifras orientativas, porque entre esos equipos cambiaron además otros detalles.
 - **Revisión:** en una copia del trabajo del equipo 2 se sembraron 10 errores a propósito, y dos revisores configurados igual que los suyos (Opus y Fable) encontraron los 10.
 
+### Repetida el 23 de diciembre con los modelos nuevos
+
+Cuando salieron Opus 5.6 y Sonnet 5.6, con el mismo precio por token, repetimos los dos equipos más baratos: el 2 y el 4.
+
+| Equipo | Costo | Tiempo | Errores graves / medios / leves |
+|---|---|---|---|
+| **2 (el de la skill)** | **US$7.04** | **10.5 min** | 0 / 1 / 5 |
+| 4 (las mismas reglas, todo Opus) | US$9.30 | 15.7 min | 0 / 1 / 3 |
+
+El equipo 2 volvió a ser más barato que el 4 (24 % menos; el 16 había sido 17 %) y más rápido, con calidad a la par. Sigue siendo un solo caso con una corrida cada vez: el paso de 17 a 24 % puede ser azar y no prueba que la ventaja haya crecido.
+
 ### Cómo trabaja, explicado como una oficina
 
 | Quién | Modelo | Qué hace |
@@ -53,10 +64,11 @@ Tres reglas sencillas:
 - Fue una sola corrida por equipo, con un caso corto y ficticio. Diferencias de 15 a 20 % pueden ser azar.
 - Con un calificador más estricto, los equipos 2 y 4 no habrían aprobado y habría ganado el 1 (US$10.52).
 - El juez probablemente cuenta de menos los errores medios: una segunda revisión, hecha solo al equipo 2, halló más.
+- El juez no es estable: al recalificar el 23 las salidas del 16, halló un error grave en la carta del equipo 4 que no se había visto. Con esa nota, el 4 no habría aprobado.
 - No se comparó contra un solo Opus trabajando sin equipo.
 - La skill publicada calcula cuántos lectores usar según la velocidad de Sonnet: en un caso como este pondría 1 en vez de 2, y eso no se ha medido.
 - El diseño anterior de esta skill, con el modelo Haiku, salió 58 % más caro que un Opus con equipo ligero en otra prueba. Por eso la estrategia combinada pasó de Haiku a Sonnet; Haiku se usa solo cuando se reparte lectura sin revisor.
 
-Detalle completo: [la prueba del 16 de diciembre](https://github.com/MarioAlfredoCV/celimar-claude-skills/blob/main/orquestador-asesor/references/prueba-2026-12-16.md).
+Detalle completo, con la repetición: [la prueba del 16 de diciembre](https://github.com/MarioAlfredoCV/celimar-claude-skills/blob/main/orquestador-asesor/references/prueba-2026-12-16.md).
 
 Más contexto en la [Wiki](https://github.com/MarioAlfredoCV/celimar-claude-skills/wiki/orquestador-asesor).
